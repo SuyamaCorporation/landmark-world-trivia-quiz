@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>世界の名所 トリビア クイズ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  .card-enter { animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+  .correct-flash { animation: correctFlash 0.5s ease; }
+  .wrong-flash { animation: wrongFlash 0.5s ease; }
+  @keyframes correctFlash { 0%,100% { background-color: transparent; } 50% { background-color: #bbf7d0; } }
+  @keyframes wrongFlash { 0%,100% { background-color: transparent; } 50% { background-color: #fecaca; } }
+</style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen" aria-label="世界の名所トリビアクイズアプリ">
+
+<div class="max-w-2xl mx-auto p-4 py-8">
+  <!-- Header -->
+  <div class="text-center mb-8">
+    <h1 class="text-3xl font-bold text-indigo-800 mb-2">🌍 世界の名所 トリビアクイズ</h1>
+    <p class="text-indigo-600">世界中の著名な建造物・場所に関する30問</p>
+  </div>
+
+  <!-- Screen: Start -->
+  <div id="screen-start" class="bg-white rounded-2xl shadow-lg p-8 text-center">
+    <div class="text-6xl mb-4">🗺️</div>
+    <h2 class="text-2xl font-bold text-gray-800 mb-4">クイズを始めよう</h2>
+    <div class="mb-6">
+      <p class="text-gray-600 mb-3 font-semibold">難易度を選択</p>
+      <div class="flex gap-3 justify-center flex-wrap">
+        <button class="diff-btn px-6 py-2 rounded-full border-2 border-green-400 text-green-700 font-semibold hover:bg-green-400 hover:text-white transition" data-diff="easy" aria-label="難易度: 易">易 (初級)</button>
+        <button class="diff-btn px-6 py-2 rounded-full border-2 border-yellow-400 text-yellow-700 font-semibold hover:bg-yellow-400 hover:text-white transition" data-diff="medium" aria-label="難易度: 中">中 (中級)</button>
+        <button class="diff-btn px-6 py-2 rounded-full border-2 border-red-400 text-red-700 font-semibold hover:bg-red-400 hover:text-white transition" data-diff="hard" aria-label="難易度: 難">難 (上級)</button>
+        <button class="diff-btn px-6 py-2 rounded-full border-2 border-indigo-400 text-indigo-700 font-semibold hover:bg-indigo-400 hover:text-white transition" data-diff="all" aria-label="全難易度">全て混合</button>
+      </div>
+    </div>
+    <div id="highscore-display" class="mb-6 p-4 bg-indigo-50 rounded-xl hidden">
+      <p class="text-indigo-700 font-semibold">🏆 ハイスコア</p>
+      <div id="highscore-list" class="text-sm text-indigo-600 mt-1"></div>
+    </div>
+    <button id="btn-start" class="px-10 py-3 bg-indigo-600 text-white rounded-full font-bold text-lg hover:bg-indigo-700 transition disabled:opacity-40" disabled aria-label="クイズ開始">クイズ開始</button>
+  </div>
+
+  <!-- Screen: Quiz -->
+  <div id="screen-quiz" class="hidden">
+    <div class="flex justify-between items-center mb-4">
+      <div class="text-sm font-semibold text-indigo-700" id="progress-text">問題 1 / 10</div>
+      <div class="text-sm font-semibold text-green-700" id="score-text">スコア: 0</div>
+      <div id="diff-badge" class="text-xs px-3 py-1 rounded-full font-semibold"></div>
+    </div>
+    <div class="w-full bg-gray-200 rounded-full h-2 mb-6">
+      <div id="progress-bar" class="bg-indigo-500 h-2 rounded-full transition-all duration-500" style="width:0%"></div>
+    </div>
+
+    <div id="question-card" class="bg-white rounded-2xl shadow-lg p-6 mb-4 card-enter">
+      <div class="flex items-center gap-3 mb-4">
+        <span id="q-emoji" class="text-4xl">🏛️</span>
+        <div>
+          <span id="q-diff-tag" class="text-xs px-2 py-0.5 rounded-full font-semibold"></span>
+          <h2 id="question-text" class="text-xl font-bold text-gray-800 mt-1"></h2>
+        </div>
+      </div>
+      <div id="choices-grid" class="grid grid-cols-1 gap-3" role="list"></div>
+    </div>
+
+    <div id="explanation-box" class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 mb-4 hidden">
+      <p class="font-semibold text-indigo-800 mb-1" id="explanation-result"></p>
+      <p class="text-indigo-700 text-sm" id="explanation-text"></p>
+    </div>
+
+    <div class="flex justify-end">
+      <button id="btn-next" class="px-6 py-2 bg-indigo-600 text-white rounded-full font-semibold hover:bg-indigo-700 transition hidden" aria-label="次の問題">次へ →</button>
+    </div>
+  </div>
+
+  <!-- Screen: Result -->
+  <div id="screen-result" class="hidden bg-white rounded-2xl shadow-lg p-8 text-center">
+    <div id="result-emoji" class="text-6xl mb-4">🎉</div>
+    <h2 class="text-2xl font-bold text-gray-800 mb-2">クイズ完了！</h2>
+    <div class="text-4xl font-bold text-indigo-700 mb-1" id="final-score"></div>
+    <div class="text-gray-500 mb-6" id="final-rate"></div>
+    <div id="new-highscore-msg" class="text-green-600 font-bold mb-4 hidden">🏆 新記録！</div>
+    <div class="bg-gray-50 rounded-xl p-4 mb-6 text-left">
+      <p class="font-semibold text-gray-700 mb-2">📊 結果内訳</p>
+      <div id="result-breakdown" class="text-sm text-gray-600 space-y-1"></div>
+    </div>
+    <div class="flex gap-3 justify-center flex-wrap">
+      <button id="btn-retry" class="px-6 py-2 bg-indigo-600 text-white rounded-full font-semibold hover:bg-indigo-700 transition" aria-label="同じ設定で再挑戦">再挑戦</button>
+      <button id="btn-home" class="px-6 py-2 border-2 border-indigo-400 text-indigo-700 rounded-full font-semibold hover:bg-indigo-50 transition" aria-label="トップに戻る">トップへ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  // Easy
+  { id:1, diff:'easy', emoji:'🗼', text:'エッフェル塔が建てられた都市はどこですか？', choices:['ロンドン','パリ','ベルリン','ローマ'], answer:1, explanation:'エッフェル塔はフランス・パリのシャン・ド・マルス公園に位置します。1889年のパリ万博に合わせてギュスターヴ・エッフェルが設計・建設し、高さは約330mです。' },
+  { id:2, diff:'easy', emoji:'🏛️', text:'コロッセオが建てられた国はどこですか？', choices:['ギリシャ','エジプト','イタリア','スペイン'], answer:2, explanation:'コロッセオはイタリア・ローマに位置する古代ローマの円形闘技場です。72年頃に建設が始まり、80年に完成しました。約5万人を収容できました。' },
+  { id:3, diff:'easy', emoji:'🗽', text:'自由の女神が立っているのはどこですか？', choices:['ロサンゼルス','ワシントンD.C.','ニューヨーク','シカゴ'], answer:2, explanation:'自由の女神（正式名称：世界を照らす自由）はアメリカ・ニューヨーク港のリバティ島に立っています。1886年にフランスからアメリカへ贈られました。' },
+  { id:4, diff:'easy', emoji:'🏯', text:'万里の長城が建設された国はどこですか？', choices:['日本','韓国','モンゴル','中国'], answer:3, explanation:'万里の長城は中国北部に築かれた防壁です。紀元前7世紀から建設が始まり、明代（14〜17世紀）に大規模な修築が行われました。総延長は約21,000kmにのぼります。' },
+  { id:5, diff:'easy', emoji:'🕌', text:'タージ・マハルが建てられた国はどこですか？', choices:['パキスタン','インド','バングラデシュ','ネパール'], answer:1, explanation:'タージ・マハルはインド・アーグラに位置するムガル帝国時代の霊廟です。皇帝シャー・ジャハーンが亡き妻ムムターズ・マハルのために建設し、1631〜1653年に完成しました。' },
+  { id:6, diff:'easy', emoji:'🏔️', text:'マチュ・ピチュ遺跡がある国はどこですか？', choices:['ボリビア','エクアドル','ペルー','コロンビア'], answer:2, explanation:'マチュ・ピチュはペルーのアンデス山脈に位置するインカ帝国の遺跡です。標高約2,430mに築かれ、15世紀頃に建設されたとされています。1911年にハイラム・ビンガムが発見しました。' },
+  { id:7, diff:'easy', emoji:'⛩️', text:'鳥居で有名な厳島神社がある日本の都道府県はどこですか？', choices:['山口県','愛媛県','広島県','長崎県'], answer:2, explanation:'厳島神社は広島県廿日市市の宮島に位置します。593年に創建されたとされ、海上の朱塗りの大鳥居が有名です。1996年にユネスコ世界遺産に登録されました。' },
+  { id:8, diff:'easy', emoji:'🏟️', text:'アテネのアクロポリスに建つ神殿の名前は何ですか？', choices:['パルテノン神殿','ゼウス神殿','ハデス神殿','アポロン神殿'], answer:0, explanation:'パルテノン神殿はギリシャ・アテネのアクロポリスの丘に建つドリス式神殿です。女神アテナに捧げられ、紀元前447〜432年に建設されました。' },
+  { id:9, diff:'easy', emoji:'🏰', text:'バッキンガム宮殿がある都市はどこですか？', choices:['エジンバラ','マンチェスター','ロンドン','ダブリン'], answer:2, explanation:'バッキンガム宮殿はイギリス・ロンドンに位置するイギリス王室の公式住居です。1703年に建設が始まり、1837年にヴィクトリア女王が居住を開始して以来、王室の本拠地となっています。' },
+  { id:10, diff:'easy', emoji:'🌉', text:'ゴールデンゲートブリッジがある都市はどこですか？', choices:['ロサンゼルス','シアトル','サンフランシスコ','ラスベガス'], answer:2, explanation:'ゴールデンゲートブリッジはアメリカ・カリフォルニア州サンフランシスコ湾の入り口に架かる吊り橋です。1937年に開通し、全長2,737mを誇ります。' },
+
+  // Medium
+  { id:11, diff:'medium', emoji:'⛪', text:'サグラダ・ファミリアの設計者は誰ですか？', choices:['ル・コルビュジエ','フランク・ロイド・ライト','アントニ・ガウディ','ミース・ファン・デル・ローエ'], answer:2, explanation:'サグラダ・ファミリアはスペイン・バルセロナに建設中の贖罪教会です。建築家アントニ・ガウディが1883年から設計を担当し、1926年の彼の死後も建設が続いています。' },
+  { id:12, diff:'medium', emoji:'🏛️', text:'アンコール・ワットが位置する国はどこですか？', choices:['タイ','ミャンマー','カンボジア','ベトナム'], answer:2, explanation:'アンコール・ワットはカンボジアのシェムリアップ近郊に位置するクメール帝国最大の寺院遺跡です。12世紀にスールヤヴァルマン2世によって建設されました。' },
+  { id:13, diff:'medium', emoji:'🕌', text:'ブルー・モスクの正式名称は何ですか？', choices:['スレイマニエ・モスク','スルタン・アフメット・モスク','ジャーミィ・モスク','アヤソフィア'], answer:1, explanation:'ブルー・モスクの正式名称はスルタン・アフメット・モスクです。トルコ・イスタンブールに位置し、1616年に完成しました。内部を飾る青いイズニックタイルから「ブルー・モスク」と呼ばれます。' },
+  { id:14, diff:'medium', emoji:'🗿', text:'モアイ像があるイースター島はどこの国の領土ですか？', choices:['ペルー','ニュージーランド','チリ','ポリネシア'], answer:2, explanation:'イースター島（ラパ・ヌイ）はチリの特別領土です。太平洋に浮かぶこの島には887体ものモアイ像が存在し、ポリネシア系の人々によって13〜16世紀に製作されたとされています。' },
+  { id:15, diff:'medium', emoji:'🏯', text:'姫路城の別名は何ですか？', choices:['黒鷺城','白鷺城','金鯱城','烏城'], answer:1, explanation:'姫路城の別名は「白鷺城（はくろじょう・しらさぎじょう）」です。白漆喰で塗られた白壁が白鷺に例えられたことに由来します。1993年にユネスコ世界遺産に登録された日本で最初の世界遺産の一つです。' },
+  { id:16, diff:'medium', emoji:'🏔️', text:'ペトラ遺跡が位置する国はどこですか？', choices:['イラク','ヨルダン','サウジアラビア','イスラエル'], answer:1, explanation:'ペトラはヨルダン南部の砂岩の岩盤に刻まれた古代都市遺跡です。紀元前3〜紀元後1世紀にナバテア王国の首都として繁栄しました。「バラ色の岩の都市」とも称されます。' },
+  { id:17, diff:'medium', emoji:'🗺️', text:'チチェン・イッツァのピラミッドが位置するメキシコの半島はどこですか？', choices:['バハカリフォルニア半島','カリフォルニア半島','ユカタン半島','オアハカ半島'], answer:2, explanation:'チチェン・イッツァはメキシコのユカタン半島に位置するマヤ文明の遺跡です。「ククルカンのピラミッド」（エル・カスティージョ）が有名で、春分・秋分の日に蛇の影が現れます。' },
+  { id:18, diff:'medium', emoji:'🌉', text:'シドニーのオペラハウスを設計したのは誰ですか？', choices:['ノーマン・フォスター','ヨーン・ウツソン','フランク・ゲーリー','ザハ・ハディド'], answer:1, explanation:'シドニー・オペラハウスはデンマーク人建築家ヨーン・ウツソンが設計しました。1973年に完成し、2007年にユネスコ世界遺産に登録されました。貝殻を重ねたような独特の屋根構造が特徴です。' },
+  { id:19, diff:'medium', emoji:'🏰', text:'ノートルダム大聖堂の「ノートルダム」はフランス語で何を意味しますか？', choices:['聖なる場所','我らが貴婦人','神の家','光の聖堂'], answer:1, explanation:'ノートルダム（Notre-Dame）はフランス語で「我らが貴婦人」を意味し、聖母マリアを指します。パリのノートルダム大聖堂は1163年に建設が始まり、約200年かけて完成しました。' },
+  { id:20, diff:'medium', emoji:'🏛️', text:'ポンペイ遺跡を埋めた火山の名前は何ですか？', choices:['エトナ山','ストロンボリ山','ヴェスヴィオ山','エオリエ山'], answer:2, explanation:'ポンペイは79年のヴェスヴィオ山の大噴火によって火山灰と溶岩に埋もれた古代ローマの都市です。18世紀から発掘が始まり、当時のローマ市民生活の様子が保存された状態で発見されています。' },
+
+  // Hard
+  { id:21, diff:'hard', emoji:'🏛️', text:'ネフェルティティの胸像が現在展示されているのはどの美術館ですか？', choices:['大英博物館（ロンドン）','ルーブル美術館（パリ）','ベルリン新博物館（ベルリン）','カイロ博物館（カイロ）'], answer:2, explanation:'ネフェルティティの胸像はドイツ・ベルリンのベルリン新博物館（Neues Museum）に展示されています。古代エジプト第18王朝のアクエンアテン王の王妃で、「美女が来た」という意味の名前を持ちます。' },
+  { id:22, diff:'hard', emoji:'🕌', text:'カッパドキアの「妖精の煙突」と呼ばれる奇岩地帯が位置するのはどの国ですか？', choices:['ギリシャ','アルメニア','トルコ','イラン'], answer:2, explanation:'カッパドキアはトルコ中部のアナトリア地方に位置します。火山灰が長い年月をかけて侵食されてできた「妖精の煙突（フードゥー）」と呼ばれるキノコ型の岩柱が特徴的です。初期キリスト教徒が岩を掘って建てた洞窟教会も多数あります。' },
+  { id:23, diff:'hard', emoji:'🏯', text:'スリランカのシーギリヤ岩にある宮殿遺跡を建設した王の名前は何ですか？', choices:['アショーカ王','カッサパ1世','チャンドラグプタ王','デーヴァーナンピヤ・ティッサ王'], answer:1, explanation:'シーギリヤ（獅子の岩）はスリランカ中部の標高約200mの岩山にある5世紀の宮殿遺跡です。カッサパ1世（在位477〜495年）が父王を殺して王位を奪った後、難攻不落の城塞宮殿として建設しました。' },
+  { id:24, diff:'hard', emoji:'🗿', text:'ナスカの地上絵が描かれている地域の気候の特徴として正しいのはどれですか？', choices:['高温多湿の熱帯雨林気候','年間降水量5mm以下の超乾燥地帯','地中海性気候で夏季乾燥','温暖な高山気候'], answer:1, explanation:'ペルー・ナスカ高原は世界でも有数の超乾燥地帯で、年間降水量は約5mm以下です。この極端に乾燥した気候と風がほとんどない環境が、紀元前200〜紀元後600年頃に描かれた地上絵を2,000年以上にわたって保存してきた要因とされています。' },
+  { id:25, diff:'hard', emoji:'🏔️', text:'ポタラ宮殿がある都市はどこですか？', choices:['北京','成都','ラサ','昆明'], answer:2, explanation:'ポタラ宮殿はチベット自治区の首府ラサに位置する宮殿です。7世紀にソンツェン・ガンポ王によって建設が始まり、17世紀にダライ・ラマ5世が大規模な改築を行いました。標高約3,700mに立ち、かつてダライ・ラマの冬の宮殿として使われました。' },
+  { id:26, diff:'hard', emoji:'🌊', text:'世界遺産のドゥブロヴニク旧市街はどこの国にありますか？', choices:['スロベニア','ボスニア・ヘルツェゴビナ','クロアチア','モンテネグロ'], answer:2, explanation:'ドゥブロヴニクはクロアチアのアドリア海沿岸に位置する都市です。中世の城壁がほぼ完全な形で残り「アドリア海の真珠」とも呼ばれます。1979年にユネスコ世界遺産に登録されました。TVドラマ「ゲーム・オブ・スローンズ」のロケ地としても有名です。' },
+  { id:27, diff:'hard', emoji:'🏛️', text:'メソポタミア文明の「ウルのジッグラト」が現在の国で言うとどこにありますか？', choices:['イラン','イラク','シリア','トルコ'], answer:1, explanation:'ウルのジッグラトはイラク南部のナーシリーヤ近郊に位置するシュメール時代の神殿の塔です。紀元前2100年頃に建設され、当時の最高神ナンナ（月神）に捧げられました。三段構造のテラスが残っています。' },
+  { id:28, diff:'hard', emoji:'🏯', text:'ムハンマド・アリー・モスクがある都市はどこですか？', choices:['カイロ','アレクサンドリア','ルクソール','アスワン'], answer:0, explanation:'ムハンマド・アリー・モスクはエジプト・カイロのカイロ城塞内に位置します。19世紀初頭にエジプト近代化の父ムハンマド・アリーによって建設が命じられ、1857年に完成しました。オスマン建築様式で建てられ「雪花石膏のモスク」とも呼ばれます。' },
+  { id:29, diff:'hard', emoji:'🌋', text:'世界遺産「コパン遺跡」が位置する国はどこですか？', choices:['グアテマラ','ベリーズ','ホンジュラス','メキシコ'], answer:2, explanation:'コパン遺跡はホンジュラス西部に位置するマヤ文明の都市遺跡です。5〜9世紀に繁栄した「マヤの芸術の首都」と呼ばれ、精巧な石彫りが特徴です。1980年にユネスコ世界遺産に登録されました。' },
+  { id:30, diff:'hard', emoji:'🏛️', text:'「歩く人」などの彫刻で知られるスイスの芸術家アルベルト・ジャコメッティが生まれた地域はどこですか？', choices:['ドイツ語圏のチューリッヒ州','フランス語圏のジュネーブ州','イタリア語圏のグラウビュンデン州','フランス語圏のヴォー州'], answer:2, explanation:'アルベルト・ジャコメッティ（1901〜1966）はスイスのイタリア語圏、グラウビュンデン州スタンパ村出身の彫刻家・画家です。細長く引き延ばされた人体像「歩く人」で世界的に知られています。' },
+];
+
+const DIFF_LABELS = { easy:'易', medium:'中', hard:'難', all:'混合' };
+const DIFF_COLORS = { easy:'bg-green-100 text-green-800', medium:'bg-yellow-100 text-yellow-800', hard:'bg-red-100 text-red-800' };
+
+let state = {
+  selectedDiff: null,
+  questions: [],
+  current: 0,
+  score: 0,
+  answered: false,
+  history: [],
+};
+
+function loadHighScores() {
+  try { return JSON.parse(localStorage.getItem('lm-trivia-highscores') || '{}'); } catch { return {}; }
+}
+function saveHighScore(diff, score, total) {
+  const hs = loadHighScores();
+  const key = diff;
+  if (!hs[key] || score > hs[key].score) {
+    hs[key] = { score, total, date: new Date().toLocaleDateString('ja-JP') };
+    localStorage.setItem('lm-trivia-highscores', JSON.stringify(hs));
+    return true;
+  }
+  return false;
+}
+
+function showHighScores() {
+  const hs = loadHighScores();
+  const keys = Object.keys(hs);
+  if (keys.length === 0) return;
+  const el = document.getElementById('highscore-display');
+  const list = document.getElementById('highscore-list');
+  el.classList.remove('hidden');
+  list.innerHTML = keys.map(k => `<span class="inline-block mr-3">${DIFF_LABELS[k]}: ${hs[k].score}/${hs[k].total} (${hs[k].date})</span>`).join('');
+}
+
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getQuestionsForDiff(diff) {
+  let pool = diff === 'all' ? QUESTIONS : QUESTIONS.filter(q => q.diff === diff);
+  return shuffleArray(pool).slice(0, 10);
+}
+
+function selectDiff(diff) {
+  state.selectedDiff = diff;
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.classList.remove('ring-2', 'ring-offset-2', 'ring-indigo-400');
+    if (btn.dataset.diff === diff) btn.classList.add('ring-2', 'ring-offset-2', 'ring-indigo-400');
+  });
+  document.getElementById('btn-start').disabled = false;
+}
+
+function startQuiz() {
+  state.questions = getQuestionsForDiff(state.selectedDiff);
+  state.current = 0;
+  state.score = 0;
+  state.answered = false;
+  state.history = [];
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = state.questions[state.current];
+  const total = state.questions.length;
+
+  document.getElementById('progress-text').textContent = `問題 ${state.current + 1} / ${total}`;
+  document.getElementById('score-text').textContent = `スコア: ${state.score}`;
+  document.getElementById('progress-bar').style.width = `${(state.current / total) * 100}%`;
+
+  const badge = document.getElementById('diff-badge');
+  badge.textContent = DIFF_LABELS[state.selectedDiff];
+  badge.className = `text-xs px-3 py-1 rounded-full font-semibold ${DIFF_COLORS[q.diff] || 'bg-indigo-100 text-indigo-800'}`;
+
+  document.getElementById('q-emoji').textContent = q.emoji;
+  const diffTag = document.getElementById('q-diff-tag');
+  diffTag.textContent = DIFF_LABELS[q.diff];
+  diffTag.className = `text-xs px-2 py-0.5 rounded-full font-semibold ${DIFF_COLORS[q.diff]}`;
+  document.getElementById('question-text').textContent = q.text;
+
+  const grid = document.getElementById('choices-grid');
+  grid.innerHTML = '';
+  q.choices.forEach((choice, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'w-full text-left p-3 rounded-xl border-2 border-gray-200 hover:border-indigo-400 hover:bg-indigo-50 transition font-medium text-gray-800';
+    btn.setAttribute('role', 'listitem');
+    btn.setAttribute('aria-label', `選択肢 ${idx + 1}: ${choice}`);
+    btn.innerHTML = `<span class="inline-block w-7 h-7 rounded-full bg-gray-100 text-center leading-7 text-sm font-bold mr-2">${String.fromCharCode(65 + idx)}</span>${choice}`;
+    btn.addEventListener('click', () => answerQuestion(idx));
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('explanation-box').classList.add('hidden');
+  document.getElementById('btn-next').classList.add('hidden');
+  state.answered = false;
+
+  const card = document.getElementById('question-card');
+  card.className = 'bg-white rounded-2xl shadow-lg p-6 mb-4 card-enter';
+}
+
+function answerQuestion(idx) {
+  if (state.answered) return;
+  state.answered = true;
+
+  const q = state.questions[state.current];
+  const correct = idx === q.answer;
+  if (correct) state.score++;
+
+  const buttons = document.getElementById('choices-grid').querySelectorAll('button');
+  buttons.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.answer) {
+      btn.className = 'w-full text-left p-3 rounded-xl border-2 border-green-500 bg-green-50 transition font-medium text-green-800';
+    } else if (i === idx && !correct) {
+      btn.className = 'w-full text-left p-3 rounded-xl border-2 border-red-400 bg-red-50 transition font-medium text-red-700';
+    }
+  });
+
+  const expBox = document.getElementById('explanation-box');
+  const expResult = document.getElementById('explanation-result');
+  const expText = document.getElementById('explanation-text');
+  expBox.classList.remove('hidden');
+  expResult.textContent = correct ? '✅ 正解！' : `❌ 不正解 — 正解は「${q.choices[q.answer]}」`;
+  expResult.className = `font-semibold mb-1 ${correct ? 'text-green-700' : 'text-red-700'}`;
+  expText.textContent = q.explanation;
+
+  state.history.push({ q, selected: idx, correct });
+  document.getElementById('score-text').textContent = `スコア: ${state.score}`;
+  document.getElementById('btn-next').classList.remove('hidden');
+}
+
+function nextQuestion() {
+  state.current++;
+  if (state.current >= state.questions.length) {
+    showResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showResult() {
+  showScreen('result');
+  const total = state.questions.length;
+  const rate = Math.round((state.score / total) * 100);
+
+  let emoji = '😅';
+  if (rate >= 90) emoji = '🎉';
+  else if (rate >= 70) emoji = '😊';
+  else if (rate >= 50) emoji = '🤔';
+
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('final-score').textContent = `${state.score} / ${total}`;
+  document.getElementById('final-rate').textContent = `正答率: ${rate}%`;
+
+  const isNew = saveHighScore(state.selectedDiff, state.score, total);
+  document.getElementById('new-highscore-msg').classList.toggle('hidden', !isNew);
+
+  const breakdown = document.getElementById('result-breakdown');
+  const correctItems = state.history.filter(h => h.correct);
+  const wrongItems = state.history.filter(h => !h.correct);
+  breakdown.innerHTML = `
+    <p class="text-green-600">✅ 正解 ${correctItems.length}問: ${correctItems.map(h => h.q.text.slice(0, 15) + '…').join(', ') || 'なし'}</p>
+    <p class="text-red-600 mt-1">❌ 不正解 ${wrongItems.length}問: ${wrongItems.map(h => h.q.text.slice(0, 15) + '…').join(', ') || 'なし'}</p>
+  `;
+}
+
+function showScreen(name) {
+  ['start', 'quiz', 'result'].forEach(s => {
+    document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name);
+  });
+}
+
+// Event listeners
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => selectDiff(btn.dataset.diff));
+});
+document.getElementById('btn-start').addEventListener('click', startQuiz);
+document.getElementById('btn-next').addEventListener('click', nextQuestion);
+document.getElementById('btn-retry').addEventListener('click', startQuiz);
+document.getElementById('btn-home').addEventListener('click', () => { showScreen('start'); showHighScores(); });
+
+showHighScores();
+</script>
+</body>
+</html>
